@@ -3,7 +3,9 @@
 <p align="center"><strong>Put your money where your roadmap is.</strong><br>
 Stake GEN on a specific public promise. Anyone who doubts you stakes against it. At the deadline, GenLayer validators read the sources themselves, count only evidence published in time, and decide: kept or broken.</p>
 
-<p align="center"><a href="docs/DESIGN.md">Design</a> · <a href="contracts/troth.py">Contract</a> · <a href="scripts/live.py">Live run</a></p>
+<p align="center"><a href="https://troth-genlayer.vercel.app/"><strong>Live demo</strong></a> · <a href="docs/DESIGN.md">Design</a> · <a href="contracts/troth.py">Contract</a> · <a href="scripts/live.py">Live run</a></p>
+
+<p align="center"><img src="docs/media/kept.jpg" width="860" alt="A promise kept: validators found the v0.1.0 release published in moltaphet/Troth before the deadline"></p>
 
 *Troth (n.): an old word for a pledge, as in "to plight one's troth".*
 
@@ -45,8 +47,26 @@ Contract `0x93f5b17fe805e11482E8780E6D22a4D94B0B6F60` on studio-dev (demo floor:
 |---|---|---|
 | "We will make great progress and share big news with the community soon." | Validators judged it not checkable | **Refused at creation** |
 | "A GitHub release tagged v1.0.0 is published in ethereum/mist before the deadline." | Nothing published in the window (Mist has been silent since 2019) | **Broken**, no model asked; the challenger was credited stake + bond |
+| "A GitHub release tagged v0.1.0 is published in moltaphet/Troth before the deadline." | We published [v0.1.0](https://github.com/moltaphet/Troth/releases/tag/v0.1.0) 2 minutes after promising, 8 minutes before the deadline | **Kept**, citing the release; the promiser took the challenger's stake |
+| "A GitHub release tagged v1.0.0 whose notes announce mainnet is published in moltaphet/Troth before the deadline." | Only v0.1.0 was in the window | **Broken** by judgment: *"release is v0.1.0 not v1.0.0; no mainnet announcement in notes"* |
+| "A GitHub release tagged v0.2.0 is published in moltaphet/Troth before the deadline." | We published [v0.2.0](https://github.com/moltaphet/Troth/releases/tag/v0.2.0) 30 s **after** the deadline, on purpose | **Broken**, no model asked: *"2 item(s) came after the deadline and do not count"* |
 
-`scripts/live.py vague silent`: **4/4 checks passed**.
+Then the promiser called `claim()` and received the 5 GEN it was owed (kept promise: 2 bond + 1 challenge; unchallenged broken promise: 2 bond back).
+
+`scripts/live.py vague silent own`: **10/10 checks passed**.
+
+<details><summary>Transactions</summary>
+
+| Step | Hash |
+|---|---|
+| vague promise, refused | `0xa7d2a8c346c10301f4498335eaf7cf445d1573fa72433f8e99cf0701a3b16658` |
+| troth 1 (mist): make / challenge / resolve broken | `0x68b49bbe5f17652b2bfabd4e46a082d23920281bd3bd875635e9773550c822e1` / `0x503ac201aa5368e071298ed489dbfc9b79a7d553699665317788a51347c87611` / `0xabf2ab960014552602eaa89154e96a99b568fdc52dd50b30ca3ea8e5c6fcb1f1` |
+| troth 2 (v0.1.0): make / challenge / resolve **kept** | `0x49b5202fb10d6b9f877ac9cbdf7f2a9c8361fee2306c575349ecdc8a21a22854` / `0x9563dc8b1aaa9485a49378194e7991e927d9f29894b069f16272611c95bac594` / `0xfd2629ae599dfb78010c194b2a0e0d82f02ff104dfa95e96f886615305dca2ac` |
+| troth 3 (v1.0.0 mainnet): make / challenge / resolve broken (judged) | `0xc50876a43762b5ae60f6c1615ec67d48c723ff67b112b1839695a081110ea6e7` / `0x187f06a9c93a94f5ecf86603df381d41848eb9b06970c6d8319b16a305372334` / `0x25360d2c96bfa4b6ea2f5c351096fb3d63d0f4e49244c1c816cd0fb0c9957825` |
+| troth 4 (v0.2.0, late): make / resolve broken | `0xce5d4d473c4298cbda9fc96f273c8ede93ebf698649e7a94ac41dfa422609f39` / `0xb0612d5d45091dd7f0e378ce1144391346d03a20923fd44864e1d952cc031b0b` |
+| claim, 5 GEN | `0xbb25595e554b5bf82bde9c1f103c36a697afecf4c8e8f92f473fa54ba43ce5b1` |
+
+</details>
 
 ## Tests
 
@@ -69,7 +89,7 @@ GENVM_VERSION=v0.6.0-rc14 python -m pytest tests/direct -q
 ```bash
 pip install -r requirements.txt
 genvm-lint check contracts/troth.py        # Validation passed, 11 methods
-cd scripts && python live.py setup vague silent
+cd scripts && python live.py setup vague silent own   # own publishes releases in your repo: set OWN_REPO
 cd frontend && npm install && npm run dev
 ```
 
