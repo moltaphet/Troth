@@ -51,8 +51,7 @@ export default function NewTroth({ wallet, onWallet }: { wallet: Wallet | null; 
 
   return (
     <main className="new">
-      <p className="kicker">Make a promise</p>
-      <h1>Say exactly what, where, <em>and by when.</em></h1>
+      <h1>Say what you will publish, where, and by when.</h1>
       <p className="lede">Validators read your promise first. If it can't be judged from the sources you list, it is refused and nothing is staked.</p>
 
       <form className="form" onSubmit={(e) => { e.preventDefault(); submit(); }}>

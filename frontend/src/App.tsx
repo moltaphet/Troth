@@ -15,9 +15,9 @@ export default function App() {
   return (
     <>
       <header className="top">
-        <a className="wordmark" href={href.home}><span className="ring" aria-hidden="true" />Troth</a>
+        <a className="wordmark" href={href.home}><svg className="mark" viewBox="0 0 28 20" aria-hidden="true"><path d="M3 2v16M25 2v16" /><circle cx="14" cy="10" r="3.4" /></svg>Troth</a>
         <nav className="nav" aria-label="Main">
-          <a href={href.home} aria-current={route.page === "home" ? "page" : undefined}>Promises</a>
+          <a href={href.home} aria-current={route.page === "home" ? "page" : undefined}>Every promise</a>
           <a href={href.make} aria-current={route.page === "new" ? "page" : undefined}>Make a promise</a>
           {wallet
             ? <a className="net" href={href.record(wallet.address)}>{short(wallet.address)}</a>
@@ -33,7 +33,7 @@ export default function App() {
       <footer className="foot">
         <p>
           Contract <a href={`${EXPLORER}/address/${CONTRACT}`} target="_blank" rel="noreferrer">{short(CONTRACT ?? "0x")}</a> on
-          GenLayer {NETWORK}, GenVM v0.4. Test GEN only. Evidence is read by every validator from public GitHub releases, tags and feeds.{" "}
+          GenLayer {NETWORK}, GenVM v0.4. Test GEN only. Every validator reads the evidence from public GitHub releases, tags and feeds.{" "}
           <a href="https://github.com/moltaphet/Troth" target="_blank" rel="noreferrer">Source</a>
         </p>
       </footer>
