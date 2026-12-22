@@ -84,8 +84,8 @@ textarea { resize: vertical; }
 .seal-unverifiable { color: var(--unver); }
 
 .rules { margin: 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 14px; max-width: 780px; }
-.rules li { counter-increment: r; display: grid; grid-template-columns: 44px 1fr; color: var(--ink-2); }
-.rules li::before { content: counter(r, decimal-leading-zero); font: 600 14px/1.7 var(--mono); color: var(--brass); }
+.rules li { counter-increment: r; position: relative; padding-left: 44px; color: var(--ink-2); }
+.rules li::before { content: counter(r, decimal-leading-zero); position: absolute; left: 0; top: 0; font: 600 14px/1.7 var(--mono); color: var(--brass); }
 .rules b { color: var(--ink); }
 
 .back { display: inline-block; margin-bottom: 18px; font-weight: 600; text-decoration: none; color: var(--ink-2); }
