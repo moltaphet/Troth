@@ -1,0 +1,198 @@
+"""Troth live run on studio-dev, against real GitHub.
+
+  setup     deploy (or reuse runs/live.json) with a 60 s minimum lead, so troths can be resolved live
+  vague     a vague promise is refused at creation by the validators' checkability test
+  silent    a promise about a dormant repo (ethereum/mist): nothing in the window -> broken, no model asked
+  own       three promises about this project's own repo, kept honestly or not by real releases:
+              A  "release v0.1.0 before the deadline"   -> we publish v0.1.0 in time      -> kept
+              B  "release v1.0.0 announcing mainnet"     -> only v0.1.0 exists             -> broken (judged)
+              C  "release v0.2.0 before the deadline"    -> we publish v0.2.0 too late     -> broken (late)
+            Publishing uses `gh release create` on moltaphet/Troth.
+
+Keys live in .env (git-ignored): TROTH_DEMO_KEY (promiser), TROTH_CHALLENGER_KEY. State in runs/live.json.
+"""
+import json
+import pathlib
+import subprocess
+import sys
+import time
+
+from genlayer_py import create_account
+
+from studio import GEN, Studio
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+STATE = ROOT / "runs" / "live.json"
+ENV = ROOT / ".env"
+NETWORK = "studio-dev"
+OWN_REPO = "moltaphet/Troth"
+
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append((name, bool(ok)))
+    print("CHECK", name, "PASS" if ok else "FAIL", detail, flush=True)
+
+
+def key(name: str) -> str:
+    lines = ENV.read_text().splitlines() if ENV.exists() else []
+    for line in lines:
+        if line.startswith(f"{name}="):
+            return line.split("=", 1)[1].strip()
+    k = create_account().key.hex()
+    ENV.write_text("\n".join([*lines, f"{name}={k}"]) + "\n")
+    return k
+
+
+promiser = create_account(key("TROTH_DEMO_KEY"))
+challenger = create_account(key("TROTH_CHALLENGER_KEY"))
+state = json.loads(STATE.read_text()) if STATE.exists() else {}
+s = Studio(NETWORK, promiser, state.get("contract"))
+
+
+def save():
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps(state, indent=2))
+
+
+def ensure_funds():
+    for acct, need in ((promiser, 20 * GEN), (challenger, 10 * GEN)):
+        if s.balance(acct.address) < need:
+            s.fund(acct.address, need * 2)
+
+
+def now() -> int:
+    return int(s.view("get_time"))
+
+
+def make(promise, sources, lead, cut, bond=2 * GEN, ratio=2):
+    t = now()
+    before = int(s.view("stats")["troths"])
+    r = s.send(promiser, "make_troth", [promise, json.dumps(sources), t + lead, t + cut, ratio], value=bond)
+    tid = int(s.view("stats")["troths"])
+    return (tid if tid == before + 1 else 0), r
+
+
+def refused(fn, args, value, want: str) -> bool:
+    tx = s.retry(lambda: s.c.write_contract(account=promiser, address=s.address, function_name=fn, args=args,
+                                            value=value, fees=s.fees_generic()))
+    r = s.c.wait_for_transaction_receipt(transaction_hash=tx, wait_until="decided", interval=10000, retries=180)
+    text = json.dumps(r, default=str)
+    print(" ", fn, tx, flush=True)
+    return want in text or any(want in str(v) for v in _decoded(r))
+
+
+def _decoded(obj):
+    """Base64 strings in a receipt, decoded, to find the contract's error text."""
+    import base64
+    out, stack = [], [obj]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, dict):
+            stack += list(v.values())
+        elif isinstance(v, list):
+            stack += v
+        elif isinstance(v, str) and len(v) >= 8:
+            try:
+                out.append(base64.b64decode(v, validate=True).decode("utf-8", "ignore"))
+            except Exception:
+                pass
+    return out
+
+
+def resolve(tid):
+    t = s.view("get_troth", tid)
+    s.until(int(t["deadline"]) + 5)
+    s.send(challenger, "resolve", [tid])
+    t = s.view("get_troth", tid)
+    print(f"  #{tid} {t['status']} llm={t['llm']}", flush=True)
+    for src in t["sources_seen"]:
+        print("   ", src, flush=True)
+    for e in t["evidence"]:
+        print("    evidence", e["id"], e["at"], flush=True)
+    for r in t["reasons"]:
+        print("    -", r, flush=True)
+    return t
+
+
+def phase_setup():
+    ensure_funds()
+    if not state.get("contract"):
+        state["contract"] = s.deploy((ROOT / "contracts" / "troth.py").read_text(), [60])
+        save()
+    print("contract", state["contract"], "promiser", promiser.address, "challenger", challenger.address)
+    print("stats", s.view("stats"))
+
+
+def phase_vague():
+    ensure_funds()
+    t = now()
+    ok = refused("make_troth", ["We will make great progress and share big news with the community soon.",
+                                json.dumps([{"type": "github", "repo": OWN_REPO}]), t + 3600, t + 1800, 2], GEN,
+                 "not objectively checkable")
+    check("vague promise refused at creation", ok)
+
+
+def phase_silent():
+    ensure_funds()
+    tid, _ = make("A GitHub release tagged v1.0.0 is published in ethereum/mist before the deadline.",
+                  [{"type": "github", "repo": "ethereum/mist"}], 240, 120)
+    check("silent: troth made", tid > 0)
+    s.send(challenger, "challenge", [tid], value=GEN)
+    t = resolve(tid)
+    check("silent: broken without a model", t["status"] == "BROKEN" and t["llm"] is False)
+    check("silent: challenger credited stake + bond", s.view("claimable_of", challenger.address.lower()) == str(3 * GEN))
+    state["silent"] = tid
+    save()
+
+
+def gh_release(tag: str, notes: str):
+    subprocess.run(["gh", "release", "create", tag, "--repo", OWN_REPO, "--title", tag, "--notes", notes],
+                   check=True, capture_output=True)
+    print("  published", tag, flush=True)
+
+
+def phase_own():
+    ensure_funds()
+    src = [{"type": "github", "repo": OWN_REPO}]
+    a, _ = make(f"A GitHub release tagged v0.1.0 is published in {OWN_REPO} before the deadline.", src, 600, 300)
+    b, _ = make(f"A GitHub release tagged v1.0.0 whose notes announce mainnet is published in {OWN_REPO} before the deadline.",
+                src, 600, 300)
+    check("own: troths A and B made", a > 0 and b > 0)
+    s.send(challenger, "challenge", [a], value=GEN)
+    s.send(challenger, "challenge", [b], value=GEN)
+    time.sleep(30)
+    gh_release("v0.1.0", "First public release of Troth: staked promises judged by GenLayer validators.")
+    c, _ = make(f"A GitHub release tagged v0.2.0 is published in {OWN_REPO} before the deadline.", src, 180, 90)
+    check("own: troth C made", c > 0)
+    state["own"] = {"kept": a, "judged": b, "late": c}
+    save()
+    ta = resolve(a)
+    check("A: kept, citing the v0.1.0 release", ta["status"] == "KEPT" and any("release:v0.1.0" in u for u in ta["used"]))
+    tb = resolve(b)
+    check("B: broken by judgment (v0.1.0 is not v1.0.0)", tb["status"] == "BROKEN" and tb["llm"] is True)
+    tc_deadline = int(s.view("get_troth", c)["deadline"])
+    s.until(tc_deadline + 30)
+    gh_release("v0.2.0", "Second release, published after its troth's deadline on purpose.")
+    time.sleep(240)                      # let GitHub's feed include it, so the late filter is really tested
+    tc = resolve(c)
+    check("C: broken, the late v0.2.0 does not count",
+          tc["status"] == "BROKEN" and tc["llm"] is False and tc["sources_seen"][0]["late"] >= 1,
+          f"late={tc['sources_seen'][0]['late']}")
+    before = s.balance(promiser.address)
+    owed = int(s.view("claimable_of", promiser.address.lower()))
+    s.send(promiser, "claim", [], fees=lambda: s.fees_transfer([promiser.address]))
+    time.sleep(20)
+    check("promiser claimed", s.view("claimable_of", promiser.address.lower()) == "0" and owed > 0, f"owed {owed / GEN} GEN")
+    print("  balance change", (s.balance(promiser.address) - before) / GEN, "GEN (after fees)")
+
+
+if __name__ == "__main__":
+    phases = {"setup": phase_setup, "vague": phase_vague, "silent": phase_silent, "own": phase_own}
+    for name in sys.argv[1:] or ["setup"]:
+        print("==", name, flush=True)
+        phases[name]()
+    print(f"\n{sum(ok for _, ok in results)}/{len(results)} checks passed")
+    for name, ok in results:
+        print(" ", "PASS" if ok else "FAIL", name)
