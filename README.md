@@ -90,7 +90,7 @@ GENVM_VERSION=v0.6.0-rc14 python -m pytest tests/direct -q
 pip install -r requirements.txt
 genvm-lint check contracts/troth.py        # Validation passed, 11 methods
 cd scripts && python live.py setup vague silent own   # own publishes releases in your repo: set OWN_REPO
-cd frontend && npm install && npm run dev
+cd frontend && npm install && npm run dev -- --mode production
 ```
 
 Every deploy and write carries estimated fees. `claim` sends GEN with `emit_transfer`, so it carries one external-message allocation for the claimant (`scripts/fees.py`); `resolve` sends nothing, however many challengers there are. A transaction counts only when it is `ACCEPTED`/`FINALIZED` **and** `FINISHED_WITH_RETURN`.
