@@ -65,7 +65,7 @@ export default function NewTroth({ wallet, onWallet }: { wallet: Wallet | null; 
           {rows.map((r, i) => (
             <div className="src-row" key={i}>
               <select aria-label="Source type" value={r.type} onChange={(e) => set(i, { type: e.target.value as Row["type"] })}>
-                <option value="github">GitHub releases &amp; tags</option>
+                <option value="github">GitHub releases</option>
                 <option value="feed">RSS / Atom feed</option>
               </select>
               <input aria-label={r.type === "github" ? "owner/name" : "Feed URL"} value={r.value} onChange={(e) => set(i, { value: e.target.value })}

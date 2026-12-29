@@ -33,7 +33,7 @@ export default function App() {
       <footer className="foot">
         <p>
           Contract <a href={`${EXPLORER}/address/${CONTRACT}`} target="_blank" rel="noreferrer">{short(CONTRACT ?? "0x")}</a> on
-          GenLayer {NETWORK}, GenVM v0.4. Test GEN only. Every validator reads the evidence from public GitHub releases, tags and feeds.{" "}
+          GenLayer {NETWORK}, GenVM v0.4. Test GEN only. Every validator reads the evidence from public GitHub releases and feeds.{" "}
           <a href="https://github.com/moltaphet/Troth" target="_blank" rel="noreferrer">Source</a>
         </p>
       </footer>

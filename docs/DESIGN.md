@@ -32,8 +32,10 @@ anyone with a balance ──claim──▶ GEN sent
 
 | Source | Fetched by every validator | Date used |
 |---|---|---|
-| `github` | `github.com/<repo>/releases.atom` and `/tags.atom` | the entry's `<updated>` |
-| `feed` | any RSS 2.0 or Atom URL (blog, changelog, status page) | `<pubDate>` / `<updated>` / `<published>` |
+| `github` | GitHub's releases API, back to the promise (up to 300 releases) | `published_at`, set by GitHub: editing the notes does not move it |
+| `feed` | any RSS 2.0 or Atom URL (blog, changelog, status page) | `<published>` / `<pubDate>`, else `<updated>` |
+
+Plain git tags are not evidence: their dates come from git, so a late tag could be backdated.
 
 Each validator keeps only entries dated **inside `[created_at, deadline]`**:
 
@@ -41,10 +43,17 @@ Each validator keeps only entries dated **inside `[created_at, deadline]`**:
 - **before creation:** ignored. *You cannot promise what you already did.*
 - **undated:** skipped. A date written in the text is not a date.
 
-Each kept entry becomes `{id: "<source>#<kind>:<title>", at, kind, title, text}`; at most six per feed.
+Each kept entry becomes `{id: "<source>#<kind>:<tag or title>", at, kind, title, text}`. At most 40 per
+source reach the model, those whose titles share most words with the promise first, so a promised
+release is never crowded out by the releases around it. The first 8 keep up to 2,000 characters.
+
+When a source has moved on so far that everything it still lists is newer than the deadline, the
+window cannot be read: the outcome is `unverifiable`, never `broken`. Anyone can resolve right after
+the deadline, so either side can prevent that.
 
 Failure semantics: a 404 makes that source `missing`; if **every** source is missing the outcome is
-`broken` (the promiser chose them). Any other failure is `[TRANSIENT]`: nothing is resolved.
+`broken` (the promiser chose them). Any other failure is `[TRANSIENT]`: nothing is resolved. A feed that
+still fails 30 days after the deadline counts as missing, so its owner cannot lock the stakes.
 
 ## 4. Deciding
 
@@ -63,7 +72,7 @@ Failure semantics: a 404 makes that source `missing`; if **every** source is mis
 | `evidence` (ids, dates, text) | exactly equal |
 | `outcome`, `llm` | exactly equal |
 | `evidence_used` | for `kept`: at least one id in common; otherwise not compared |
-| `reasons` | not compared |
+| `reasons` | exactly equal when no model was asked; otherwise not compared |
 
 Leader errors: same `[EXPECTED]`/`[EXTERNAL]` text, any `[TRANSIENT]` pair, any `[LLM_ERROR]` pair.
 

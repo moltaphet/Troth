@@ -3,10 +3,14 @@
   setup     deploy (or reuse runs/live.json) with a 60 s minimum lead, so troths can be resolved live
   vague     a vague promise is refused at creation by the validators' checkability test
   silent    a promise about a dormant repo (ethereum/mist): nothing in the window -> broken, no model asked
-  own       three promises about this project's own repo, kept honestly or not by real releases:
-              A  "release v0.1.0 before the deadline"   -> we publish v0.1.0 in time      -> kept
-              B  "release v1.0.0 announcing mainnet"     -> only v0.1.0 exists             -> broken (judged)
-              C  "release v0.2.0 before the deadline"    -> we publish v0.2.0 too late     -> broken (late)
+  own       four promises about this project's own repo, kept honestly or not by real releases:
+              A  "release v0.3.0 before the deadline"   -> we publish v0.3.0 in time, then edit its notes
+                                                            after the deadline              -> still kept
+              B  "release v1.0.0 announcing mainnet"     -> only v0.3.0 is in the window    -> broken (judged)
+              C  "release v0.4.0 before the deadline"    -> we publish v0.4.0 too late      -> broken (late)
+              D  "release v0.1.0 before the deadline"    -> v0.1.0 is older than the promise; we edit its
+                                                            notes inside the window         -> broken
+  busy      a promise about vitejs/vite's real releases, to read a page of long release notes
             Publishing uses `gh release create` on moltaphet/Troth.
 
 Keys live in .env (git-ignored): TROTH_DEMO_KEY (promiser), TROTH_CHALLENGER_KEY. State in runs/live.json.
@@ -153,31 +157,52 @@ def gh_release(tag: str, notes: str):
     print("  published", tag, flush=True)
 
 
+def gh_edit(tag: str, notes: str):
+    subprocess.run(["gh", "release", "edit", tag, "--repo", OWN_REPO, "--notes", notes], check=True, capture_output=True)
+    print("  edited the notes of", tag, flush=True)
+
+
+def phase_busy():
+    ensure_funds()
+    tid, _ = make("A GitHub release tagged v99.0.0 is published in vitejs/vite before the deadline.",
+                  [{"type": "github", "repo": "vitejs/vite"}], 180, 90)
+    t = resolve(tid)
+    check("busy: a repository with long notes is read", t["status"] == "BROKEN" and t["sources_seen"][0]["status"] == "ok")
+
+
 def phase_own():
     ensure_funds()
     src = [{"type": "github", "repo": OWN_REPO}]
-    a, _ = make(f"A GitHub release tagged v0.1.0 is published in {OWN_REPO} before the deadline.", src, 600, 300)
+    a, _ = make(f"A GitHub release tagged v0.3.0 is published in {OWN_REPO} before the deadline.", src, 600, 300)
     b, _ = make(f"A GitHub release tagged v1.0.0 whose notes announce mainnet is published in {OWN_REPO} before the deadline.",
                 src, 600, 300)
     check("own: troths A and B made", a > 0 and b > 0)
     s.send(challenger, "challenge", [a], value=GEN)
     s.send(challenger, "challenge", [b], value=GEN)
     time.sleep(30)
-    gh_release("v0.1.0", "First public release of Troth: staked promises judged by GenLayer validators.")
-    c, _ = make(f"A GitHub release tagged v0.2.0 is published in {OWN_REPO} before the deadline.", src, 180, 90)
+    gh_release("v0.3.0", "Evidence is dated by GitHub's publish time, read page by page, and never crowded out by other releases.")
+    d, _ = make(f"A GitHub release tagged v0.1.0 is published in {OWN_REPO} before the deadline.", src, 300, 150)
+    gh_edit("v0.1.0", "First public release of Troth: staked promises judged by GenLayer validators. (Notes edited for the live test.)")
+    c, _ = make(f"A GitHub release tagged v0.4.0 is published in {OWN_REPO} before the deadline.", src, 180, 90)
     check("own: troth C made", c > 0)
-    state["own"] = {"kept": a, "judged": b, "late": c}
+    state["own"] = {"kept": a, "judged": b, "late": c, "old": d}
     save()
+    td = resolve(d)
+    check("D: broken, editing an old release does not make it new",
+          td["status"] == "BROKEN" and all("v0.1.0" not in e["id"] for e in td["evidence"]))
+    s.until(int(s.view("get_troth", a)["deadline"]) + 5)
+    gh_edit("v0.3.0", "Evidence is dated by GitHub's publish time, read page by page, and never crowded out by other releases. (Edited after the deadline.)")
+    time.sleep(90)                       # past GitHub's cache, so validators see the edit
     ta = resolve(a)
-    check("A: kept, citing the v0.1.0 release", ta["status"] == "KEPT" and any("release:v0.1.0" in u for u in ta["used"]))
+    check("A: kept, citing v0.3.0 though its notes were edited after the deadline", ta["status"] == "KEPT" and any("release:v0.3.0" in u for u in ta["used"]))
     tb = resolve(b)
-    check("B: broken by judgment (v0.1.0 is not v1.0.0)", tb["status"] == "BROKEN" and tb["llm"] is True)
+    check("B: broken by judgment (v0.3.0 is not v1.0.0)", tb["status"] == "BROKEN" and tb["llm"] is True)
     tc_deadline = int(s.view("get_troth", c)["deadline"])
     s.until(tc_deadline + 30)
-    gh_release("v0.2.0", "Second release, published after its troth's deadline on purpose.")
-    time.sleep(240)                      # let GitHub's feed include it, so the late filter is really tested
+    gh_release("v0.4.0", "Published after its troth's deadline on purpose.")
+    time.sleep(240)                      # let GitHub's API include it, so the late filter is really tested
     tc = resolve(c)
-    check("C: broken, the late v0.2.0 does not count",
+    check("C: broken, the late v0.4.0 does not count",
           tc["status"] == "BROKEN" and tc["llm"] is False and tc["sources_seen"][0]["late"] >= 1,
           f"late={tc['sources_seen'][0]['late']}")
     before = s.balance(promiser.address)
@@ -189,7 +214,7 @@ def phase_own():
 
 
 if __name__ == "__main__":
-    phases = {"setup": phase_setup, "vague": phase_vague, "silent": phase_silent, "own": phase_own}
+    phases = {"setup": phase_setup, "vague": phase_vague, "silent": phase_silent, "own": phase_own, "busy": phase_busy}
     for name in sys.argv[1:] or ["setup"]:
         print("==", name, flush=True)
         phases[name]()

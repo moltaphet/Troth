@@ -1,7 +1,7 @@
 """Troth direct-mode test helpers (genlayer-test 0.30.x).
 
-GitHub is mocked with the Atom shapes of the live service: releases.atom and tags.atom list
-<entry> blocks with <title> and <updated>; a missing repo answers HTTP 404. Feeds can be Atom or
+GitHub is mocked with the shape of its releases API (tag_name, name, body, published_at, updated_at),
+30 to a page; a missing repo answers HTTP 404. Feeds can be Atom or
 RSS 2.0 (<item> with an RFC 822 <pubDate>).
 """
 import datetime
@@ -60,10 +60,22 @@ MISSING = {"status": 404, "body": "Not Found"}
 DOWN = {"status": 502, "body": "bad gateway"}
 
 
-def mock_repo(vm, repo=REPO, releases=None, tags=None) -> None:
-    r = re.escape(repo)
-    for path, val in ((r"releases\.atom", releases), (r"tags\.atom", tags)):
-        vm.mock_web(rf"^https://github\.com/{r}/{path}$", val if isinstance(val, dict) else ok(atom(val or [])))
+def releases_json(entries) -> list:
+    """entries: [(published_ts, tag, notes)] or [(published_ts, tag, notes, edited_ts)]."""
+    return [{"tag_name": e[1], "name": e[1], "draft": False, "prerelease": False, "body": f"### Notes\n\n{e[2]}",
+             "created_at": iso(e[0]), "published_at": iso(e[0]), "updated_at": iso(e[3] if len(e) > 3 else e[0])}
+            for e in entries]
+
+
+def mock_repo(vm, repo=REPO, releases=None) -> None:
+    """GitHub's releases API, 30 a page, newest first."""
+    base = rf"^https://api\.github\.com/repos/{re.escape(repo)}/releases\?per_page=30&page="
+    if isinstance(releases, dict):
+        vm.mock_web(base + r"\d+$", releases)
+        return
+    rows = releases_json(sorted(releases or [], key=lambda e: -e[0]))
+    for page in range(1, 11):
+        vm.mock_web(base + rf"{page}$", ok(json.dumps(rows[(page - 1) * 30: page * 30])))
 
 
 def mock_feed(vm, url=BLOG, entries=None, resp=None) -> None:
