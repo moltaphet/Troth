@@ -170,7 +170,7 @@ def test_vanished_sources_count_against_the_promiser(contract, direct_vm, direct
     mock_feed(direct_vm, resp=MISSING)
     assert resolve_at(direct_vm, contract, tid) == "broken"
     t = contract.get_troth(tid)
-    assert [s["status"] for s in t["sources_seen"]] == ["missing", "missing"] and "exists" in t["reasons"][0]
+    assert [s["status"] for s in t["sources_seen"]] == ["missing", "missing"] and "can be read" in t["reasons"][0]
 
 
 def test_outage_never_resolves(contract, direct_vm, direct_alice):
@@ -287,11 +287,11 @@ def test_record_and_listing(contract, direct_vm, direct_alice, direct_bob):
     mock_repo(direct_vm)
     resolve_at(direct_vm, contract, a)
     rec = contract.record(hexof(direct_alice))
-    assert rec == {"made": 2, "kept": 0, "broken": 1, "unverifiable": 0, "open": 1, "troths": [a, b], "challenged": [],
+    assert rec == {"made": 2, "kept": 0, "broken": 1, "unverifiable": 0, "expired": 0, "open": 1, "troths": [a, b], "challenged": [],
                    "claimable": str(GEN)}
     assert contract.record(hexof(direct_bob))["challenged"] == [b]
     assert [t["id"] for t in contract.list_troths(0, 10)] == [b, a]
-    assert contract.stats() == {"troths": 2, "resolved": 1, "min_lead_seconds": HOUR}
+    assert contract.stats() == {"troths": 2, "resolved": 1, "min_lead_seconds": HOUR, "patience_seconds": 30 * DAY}
 
 
 # --- evidence that must not be lost, hidden or forged ---------------------------------
