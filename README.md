@@ -5,7 +5,7 @@ Stake GEN on a specific public promise. Anyone who doubts you stakes against it.
 
 <p align="center"><a href="https://troth-genlayer.vercel.app/"><strong>Live demo</strong></a> · <a href="docs/DESIGN.md">Design</a> · <a href="contracts/troth.py">Contract</a> · <a href="scripts/live.py">Live run</a></p>
 
-<p align="center"><img src="docs/media/kept.jpg" width="860" alt="A promise kept: validators found the v0.1.0 release published in moltaphet/Troth before the deadline"></p>
+<p align="center"><img src="docs/media/kept.jpg" width="860" alt="A promise kept: validators found the v0.3.0 release published in moltaphet/Troth before the deadline"></p>
 
 *Troth (n.): an old word for a pledge, as in "to plight one's troth".*
 
