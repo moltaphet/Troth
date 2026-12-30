@@ -58,7 +58,7 @@ Contract [`0xd6800290b5054F20c3BA9Ef28e65144ef305F34b`](https://explorer-studio-
 
 `scripts/live.py vague silent own busy`: **12/12 checks passed**.
 
-The money adds up exactly: 15 GEN went in (six bonds of 2, three challenges of 1), `claim()` paid the promiser the 7 GEN owed at that point, and the contract holds the other 8 GEN, which is what it still owes (6 to the challenger, 2 to the promiser).
+The money adds up exactly: 15 GEN went in (six bonds of 2, three challenges of 1), two `claim()` calls paid the promiser the 7 and then the 2 GEN it was owed (`scripts/live.py claim`: 2/2, the contract's balance fell by exactly that), and the contract holds the other 6 GEN, which it still owes the challenger.
 
 <details><summary>Transactions</summary>
 
@@ -72,6 +72,7 @@ The money adds up exactly: 15 GEN went in (six bonds of 2, three challenges of 1
 | troth 5 (v0.4.0, late): make / resolve broken | `0x3032fe9e09c612d3584fa3dae219d2116124fa9c4fc27a850c4b6d9547a35ff8` / `0x72355672de088f8ebe2c4bd404a504e34a9c1873b544cd7d26fde15945246047` |
 | troth 6 (vite): make / resolve broken | `0xfc72638a2b36cd5291bab4ba5cf61fa32bf596ead3afacec997e826b91b3a7f4` / `0xbb376b3d6829c21044a933c898bf130bc9cdd810a974f56988af98bf19835c03` |
 | claim, 7 GEN | `0x128f3c7f1219c82742a2c4687d9c94283b36f1a4f5477c1f032cee91e1ec5355` |
+| claim, 2 GEN | `0x9389738724adc6293b4838b5405e3dae1786c3445c2a12bd68699043814075ef` |
 
 </details>
 

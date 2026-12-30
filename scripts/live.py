@@ -205,16 +205,22 @@ def phase_own():
     check("C: broken, the late v0.4.0 does not count",
           tc["status"] == "BROKEN" and tc["llm"] is False and tc["sources_seen"][0]["late"] >= 1,
           f"late={tc['sources_seen'][0]['late']}")
-    before = s.balance(promiser.address)
-    owed = int(s.view("claimable_of", promiser.address.lower()))
-    s.send(promiser, "claim", [], fees=lambda: s.fees_transfer([promiser.address]))
-    time.sleep(20)
-    check("promiser claimed", s.view("claimable_of", promiser.address.lower()) == "0" and owed > 0, f"owed {owed / GEN} GEN")
-    print("  balance change", (s.balance(promiser.address) - before) / GEN, "GEN (after fees)")
+    phase_claim()
+
+
+def phase_claim():
+    """The payout is an external message that settles at finality, so wait for that and measure the
+    contract: the promiser's own balance also moves with fees."""
+    who = promiser.address
+    owed, held = int(s.view("claimable_of", who.lower())), s.balance(s.address)
+    s.send(promiser, "claim", [], fees=lambda: s.fees_transfer([who]), wait="finalized")
+    check("promiser claimed", s.view("claimable_of", who.lower()) == "0" and owed > 0, f"owed {owed / GEN} GEN")
+    check("contract paid exactly what was owed", held - s.balance(s.address) == owed)
 
 
 if __name__ == "__main__":
-    phases = {"setup": phase_setup, "vague": phase_vague, "silent": phase_silent, "own": phase_own, "busy": phase_busy}
+    phases = {"setup": phase_setup, "vague": phase_vague, "silent": phase_silent, "own": phase_own, "busy": phase_busy,
+              "claim": phase_claim}
     for name in sys.argv[1:] or ["setup"]:
         print("==", name, flush=True)
         phases[name]()
