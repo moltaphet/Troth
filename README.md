@@ -44,30 +44,34 @@ Crypto runs on promises: roadmaps, "soon™", "Q2 (probably Q4)". Missing a date
 
 ## Live on GenLayer Studio, against real GitHub
 
-Contract `0x93f5b17fe805e11482E8780E6D22a4D94B0B6F60` on studio-dev (demo floor: deadlines at least 60 s away).
+Contract [`0xd6800290b5054F20c3BA9Ef28e65144ef305F34b`](https://explorer-studio-dev.genlayer.com/address/0xd6800290b5054F20c3BA9Ef28e65144ef305F34b) on studio-dev, 2026-12-30 (demo floor: deadlines at least 60 s away).
 
 | Promise | What happened | Outcome |
 |---|---|---|
 | "We will make great progress and share big news with the community soon." | Validators judged it not checkable | **Refused at creation** |
 | "A GitHub release tagged v1.0.0 is published in ethereum/mist before the deadline." | Nothing published in the window (Mist has been silent since 2019) | **Broken**, no model asked; the challenger was credited stake + bond |
-| "A GitHub release tagged v0.1.0 is published in moltaphet/Troth before the deadline." | We published [v0.1.0](https://github.com/moltaphet/Troth/releases/tag/v0.1.0) 2 minutes after promising, 8 minutes before the deadline | **Kept**, citing the release; the promiser took the challenger's stake |
-| "A GitHub release tagged v1.0.0 whose notes announce mainnet is published in moltaphet/Troth before the deadline." | Only v0.1.0 was in the window | **Broken** by judgment: *"release is v0.1.0 not v1.0.0; no mainnet announcement in notes"* |
-| "A GitHub release tagged v0.2.0 is published in moltaphet/Troth before the deadline." | We published [v0.2.0](https://github.com/moltaphet/Troth/releases/tag/v0.2.0) 30 s **after** the deadline, on purpose | **Broken**, no model asked: *"2 item(s) came after the deadline and do not count"* |
+| "A GitHub release tagged v0.3.0 is published in moltaphet/Troth before the deadline." | We published [v0.3.0](https://github.com/moltaphet/Troth/releases/tag/v0.3.0) in time, then edited its notes after the deadline | **Kept**, citing the release: the publish time counts, not the edit |
+| "A GitHub release tagged v1.0.0 whose notes announce mainnet is published in moltaphet/Troth before the deadline." | Only v0.3.0 was in the window | **Broken** by judgment |
+| "A GitHub release tagged v0.1.0 is published in moltaphet/Troth before the deadline." | v0.1.0 already existed; we only edited it | **Broken**: editing an old release does not make it new |
+| "A GitHub release tagged v0.4.0 is published in moltaphet/Troth before the deadline." | We published [v0.4.0](https://github.com/moltaphet/Troth/releases/tag/v0.4.0) **after** the deadline, on purpose | **Broken**, no model asked: 1 item came late and does not count |
+| "A GitHub release tagged v99.0.0 is published in vitejs/vite before the deadline." | A busy repository with long release notes, and no release in the window | **Broken**, no model asked |
 
-Then the promiser called `claim()` and received the 5 GEN it was owed (kept promise: 2 bond + 1 challenge; unchallenged broken promise: 2 bond back).
+`scripts/live.py vague silent own busy`: **12/12 checks passed**.
 
-`scripts/live.py vague silent own`: **10/10 checks passed**.
+The money adds up exactly: 15 GEN went in (six bonds of 2, three challenges of 1), `claim()` paid the promiser the 7 GEN owed at that point, and the contract holds the other 8 GEN, which is what it still owes (6 to the challenger, 2 to the promiser).
 
 <details><summary>Transactions</summary>
 
 | Step | Hash |
 |---|---|
-| vague promise, refused | `0xa7d2a8c346c10301f4498335eaf7cf445d1573fa72433f8e99cf0701a3b16658` |
-| troth 1 (mist): make / challenge / resolve broken | `0x68b49bbe5f17652b2bfabd4e46a082d23920281bd3bd875635e9773550c822e1` / `0x503ac201aa5368e071298ed489dbfc9b79a7d553699665317788a51347c87611` / `0xabf2ab960014552602eaa89154e96a99b568fdc52dd50b30ca3ea8e5c6fcb1f1` |
-| troth 2 (v0.1.0): make / challenge / resolve **kept** | `0x49b5202fb10d6b9f877ac9cbdf7f2a9c8361fee2306c575349ecdc8a21a22854` / `0x9563dc8b1aaa9485a49378194e7991e927d9f29894b069f16272611c95bac594` / `0xfd2629ae599dfb78010c194b2a0e0d82f02ff104dfa95e96f886615305dca2ac` |
-| troth 3 (v1.0.0 mainnet): make / challenge / resolve broken (judged) | `0xc50876a43762b5ae60f6c1615ec67d48c723ff67b112b1839695a081110ea6e7` / `0x187f06a9c93a94f5ecf86603df381d41848eb9b06970c6d8319b16a305372334` / `0x25360d2c96bfa4b6ea2f5c351096fb3d63d0f4e49244c1c816cd0fb0c9957825` |
-| troth 4 (v0.2.0, late): make / resolve broken | `0xce5d4d473c4298cbda9fc96f273c8ede93ebf698649e7a94ac41dfa422609f39` / `0xb0612d5d45091dd7f0e378ce1144391346d03a20923fd44864e1d952cc031b0b` |
-| claim, 5 GEN | `0xbb25595e554b5bf82bde9c1f103c36a697afecf4c8e8f92f473fa54ba43ce5b1` |
+| vague promise, refused | `0x87cf6bac842f5484ba4e58a02707a7466fc4108c8020f228e923762668bdf9fa` |
+| troth 1 (mist): make / challenge / resolve broken | `0x4e187d6af82c442d3db69f7404f2e3a7b05ca8f6c9fc4c49f16d6a66adffaa66` / `0x61c0c79620a0ff9a9079b2e59743f48c752d5bf59f114699271726b6607503b1` / `0xfd4f1154e9f732fcf46f971200c618678f71e7bc07c01e6328fc41037e7517bd` |
+| troth 2 (v0.3.0): make / challenge / resolve **kept** | `0x5b19d1a98e09db7d07219958d40f9e004fad7f1d028364b7a2492a928da768a8` / `0xd247a996acf28755b0c4d8861dee7cf1ff56db73d5697176608fdb1c4513127f` / `0x7d566e3ffc7f019f09754aedbbf449f7c470ab010bc1ce9868da09e40deb7419` |
+| troth 3 (v1.0.0 mainnet): make / challenge / resolve broken (judged) | `0xf775469e524a90aeac079d9a880037ec1d61bcd0a74e94e179c7fadc133b4b42` / `0x8f43166f2681bb21c970063b92d9134d754a12691899a23a1196752670b8703f` / `0x3a6fd66f62e947a81013c93de816094e09e43001d9b052e2de63347b589501f0` |
+| troth 4 (v0.1.0, edited): make / resolve broken | `0x1064fc2a9caef1b6c8b6cfb2c6399d3429193c817ba7ac5983d7a9ea16005608` / `0x79db2c993dc20af8beed25c270acc23e3995f316125ae97136eef17fe2f0a66d` |
+| troth 5 (v0.4.0, late): make / resolve broken | `0x3032fe9e09c612d3584fa3dae219d2116124fa9c4fc27a850c4b6d9547a35ff8` / `0x72355672de088f8ebe2c4bd404a504e34a9c1873b544cd7d26fde15945246047` |
+| troth 6 (vite): make / resolve broken | `0xfc72638a2b36cd5291bab4ba5cf61fa32bf596ead3afacec997e826b91b3a7f4` / `0xbb376b3d6829c21044a933c898bf130bc9cdd810a974f56988af98bf19835c03` |
+| claim, 7 GEN | `0x128f3c7f1219c82742a2c4687d9c94283b36f1a4f5477c1f032cee91e1ec5355` |
 
 </details>
 
