@@ -82,7 +82,7 @@ function plain(value: unknown): unknown {
 const big = (v: unknown) => (typeof v === "bigint" ? v : BigInt(String(v ?? 0)));
 const num = (v: unknown) => Number(v ?? 0);
 
-export type Status = "OPEN" | "KEPT" | "BROKEN" | "UNVERIFIABLE";
+export type Status = "OPEN" | "KEPT" | "BROKEN" | "UNVERIFIABLE" | "EXPIRED";
 export type Source = { type: "github"; repo: string } | { type: "feed"; url: string };
 export interface Seen { id: string; status: "ok" | "missing"; in_window: number; late: number }
 export interface Evidence { id: string; at: number; kind: string; title: string; text: string }
@@ -92,8 +92,8 @@ export interface Troth {
   evidence: Evidence[]; sources_seen: Seen[]; used: string[]; reasons: string[]; resolved_at: number; check_notes: string[];
 }
 export interface Stake { who: string; amount: bigint }
-export interface TrothRecord { made: number; kept: number; broken: number; unverifiable: number; open: number; troths: number[]; challenged: number[]; claimable: bigint }
-export interface Stats { troths: number; resolved: number; min_lead_seconds: number }
+export interface TrothRecord { made: number; kept: number; broken: number; unverifiable: number; expired: number; open: number; troths: number[]; challenged: number[]; claimable: bigint }
+export interface Stats { troths: number; resolved: number; min_lead_seconds: number; patience_seconds: number }
 
 const strs = (v: unknown) => ((v as unknown[]) ?? []).map(String);
 
@@ -115,7 +115,7 @@ export async function getTime(): Promise<number> { return num(await read("get_ti
 
 export async function getStats(): Promise<Stats> {
   const s = plain(await read("stats")) as { [k: string]: unknown };
-  return { troths: num(s.troths), resolved: num(s.resolved), min_lead_seconds: num(s.min_lead_seconds) };
+  return { troths: num(s.troths), resolved: num(s.resolved), min_lead_seconds: num(s.min_lead_seconds), patience_seconds: num(s.patience_seconds) };
 }
 
 export async function listTroths(offset = 0, limit = 50): Promise<Troth[]> {
@@ -130,7 +130,7 @@ export async function challengesOf(id: number): Promise<Stake[]> {
 
 export async function getRecord(address: string): Promise<TrothRecord> {
   const r = plain(await read("record", [address.toLowerCase()])) as { [k: string]: unknown };
-  return { made: num(r.made), kept: num(r.kept), broken: num(r.broken), unverifiable: num(r.unverifiable), open: num(r.open),
+  return { made: num(r.made), kept: num(r.kept), broken: num(r.broken), unverifiable: num(r.unverifiable), expired: num(r.expired), open: num(r.open),
            troths: ((r.troths as unknown[]) ?? []).map(num), challenged: ((r.challenged as unknown[]) ?? []).map(num), claimable: big(r.claimable) };
 }
 

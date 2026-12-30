@@ -37,7 +37,7 @@ export default function RecordPage({ address, wallet }: { address: string; walle
       {rec && (
         <>
           <p className="tally-line">
-            {rec.made ? <>Kept <b className="k">{rec.kept}</b> of {decided} decided promise{decided === 1 ? "" : "s"}{rec.broken ? <>, broke <b className="b">{rec.broken}</b></> : ""}{rec.unverifiable ? `, ${rec.unverifiable} unverifiable` : ""}{rec.open ? `, ${rec.open} still open` : ""}.</> : "Has not made a promise yet."}
+            {rec.made ? <>Kept <b className="k">{rec.kept}</b> of {decided} decided promise{decided === 1 ? "" : "s"}{rec.broken ? <>, broke <b className="b">{rec.broken}</b></> : ""}{rec.unverifiable ? `, ${rec.unverifiable} unverifiable` : ""}{rec.expired ? `, ${rec.expired} expired without a verdict` : ""}{rec.open ? `, ${rec.open} still open` : ""}.</> : "Has not made a promise yet."}
             {rec.challenged.length > 0 && ` Staked against ${rec.challenged.length} promise${rec.challenged.length === 1 ? "" : "s"}.`}
           </p>
           {made && made.length > 0 && (

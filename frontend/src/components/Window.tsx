@@ -11,6 +11,8 @@ export default function Window({ t, now, size = "large" }: Props) {
   const open = t.status === "OPEN";
   const pos = (at: number) => Math.min(100, Math.max(0, ((at - t.created_at) / len) * 100));
   const cut = pos(t.cutoff);
+  // The label follows its line inside the band (87% of the axis) but keeps clear of the labels at both ends.
+  const cutLabel = Math.min(74, Math.max(24, cut)) * 0.87;
   const nowAt = pos(now);
   const used = new Set(t.used);
   const tone = t.status.toLowerCase();
@@ -37,7 +39,7 @@ export default function Window({ t, now, size = "large" }: Props) {
       {size === "large" && (
         <figcaption className="w-axis">
           <span>Promised<b>{at(t.created_at, true)}</b></span>
-          <span className="w-axis-cut" style={{ left: `${cut}%` }}>Challenges close<b>{at(t.cutoff)}</b></span>
+          <span className="w-axis-cut" style={{ left: `${cutLabel}%` }}>Challenges close<b>{at(t.cutoff)}</b></span>
           <span className="w-axis-end">Deadline<b>{at(t.deadline)}</b></span>
           <span className="w-axis-late">{late ? `${late} published late, ignored` : "Late"}</span>
         </figcaption>

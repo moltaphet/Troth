@@ -73,7 +73,7 @@ export default function Home() {
           <div><h3>Doubters commit early</h3><p>Stakes against you close at a time you choose and are capped at a multiple of your bond, so you know the most you can lose.</p></div>
           <div><h3>Only the window counts</h3><p>Validators keep only releases and posts the source dates between your promise and your deadline. Shipping late doesn't keep it. Shipping early doesn't either.</p></div>
           <div><h3>An empty window is broken</h3><p>If nothing landed in time, the promise is broken on the dates alone. Otherwise every validator judges the evidence, and they have to agree.</p></div>
-          <div><h3>Outages decide nothing</h3><p>If a source can't be reached, nothing is resolved, and anyone can try again later.</p></div>
+          <div><h3>Outages decide nothing</h3><p>If a source can't be reached, nothing is resolved, and anyone can try again. If no verdict comes in time, everyone gets their own money back.</p></div>
           <div><h3>Your record follows you</h3><p>Every address shows how many promises it kept and broke.</p></div>
         </div>
       </section>

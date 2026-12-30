@@ -44,6 +44,7 @@ export const OUTCOME: Record<Status, { word: string; tone: string; line: string 
   KEPT: { word: "Kept", tone: "kept", line: "The promise was kept. The promiser takes the bond back plus every challenge." },
   BROKEN: { word: "Broken", tone: "broken", line: "The promise was broken. Challengers take their stakes back plus the bond." },
   UNVERIFIABLE: { word: "Unverifiable", tone: "unverifiable", line: "The sources could not settle it. Everyone is refunded; the promiser pays a 10% vagueness fee." },
+  EXPIRED: { word: "Expired", tone: "expired", line: "No verdict was reached in time. Everyone got their own money back, and the promise counts as neither kept nor broken." },
 };
 
 export function sourceLabel(s: Source): string {

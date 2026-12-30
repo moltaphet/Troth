@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Stake, Troth, Wallet } from "../lib/genlayer";
-import { addTestGen, challengesOf, getBalance, getTime, getTroth, GEN } from "../lib/genlayer";
+import { addTestGen, challengesOf, getBalance, getStats, getTime, getTroth, GEN } from "../lib/genlayer";
 import { date, evidenceHref, gen, OUTCOME, PHASE_LABEL, phaseOf, seenLabel, short, sourceHref, sourceLabel, span } from "../lib/format";
 import { href } from "../lib/route";
 import { STAGE_TEXT, useWrite } from "../lib/useWrite";
@@ -16,6 +16,7 @@ export default function TrothPage({ id, wallet, onWallet }: Props) {
   const [now, setNow] = useState(0);
   const [balance, setBalance] = useState<bigint | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [patience, setPatience] = useState(0);
   const [amount, setAmount] = useState("1");
 
   const load = useCallback(async () => {
@@ -29,6 +30,7 @@ export default function TrothPage({ id, wallet, onWallet }: Props) {
     }
   }, [id, wallet]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { getStats().then((s) => setPatience(s.patience_seconds)).catch(() => {}); }, []);
   const w = useWrite(wallet, load);
 
   if (loadError) return <main><p className="error" role="alert">Could not read promise {id}: {loadError}</p></main>;
@@ -37,6 +39,8 @@ export default function TrothPage({ id, wallet, onWallet }: Props) {
   const phase = phaseOf(t, now);
   const o = OUTCOME[t.status];
   const me = wallet?.address.toLowerCase() ?? "";
+  const expiresAt = t.deadline + 2 * patience;
+  const canExpire = t.status === "OPEN" && patience > 0 && now > expiresAt;
   const left = t.cap - t.challenged;
 
   return (
@@ -73,8 +77,8 @@ export default function TrothPage({ id, wallet, onWallet }: Props) {
 
       {t.status !== "OPEN" && (
         <section className="verdict" aria-labelledby="verdict">
-          <h2 id="verdict">Why it was {o.word.toLowerCase()}</h2>
-          <p className="ruled-by">{t.llm ? "Every validator judged the evidence and agreed" : "Decided on the dates alone; no model was asked"}, {date(t.resolved_at)}.</p>
+          <h2 id="verdict">{t.status === "EXPIRED" ? "Why there is no verdict" : `Why it was ${o.word.toLowerCase()}`}</h2>
+          <p className="ruled-by">{t.status === "EXPIRED" ? "Closed and refunded" : t.llm ? "Every validator judged the evidence and agreed" : "Decided on the dates alone; no model was asked"}, {date(t.resolved_at)}.</p>
           {t.reasons.length > 0 && <ul className="reasons">{t.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
           {t.evidence.length > 0 && (
             <ul className="evidence">
@@ -90,12 +94,12 @@ export default function TrothPage({ id, wallet, onWallet }: Props) {
               ))}
             </ul>
           )}
-          <table className="sources">
+          {t.sources_seen.length > 0 && <table className="sources">
             <thead><tr><th>Source</th><th>Read</th><th>Inside the window</th><th>After the deadline</th></tr></thead>
             <tbody>{t.sources_seen.map((s) => (
-              <tr key={s.id}><td>{seenLabel(s.id)}</td><td>{s.status === "ok" ? "Yes" : "Not found"}</td><td>{s.in_window}</td><td>{s.late ? <span className="late">{s.late}, ignored</span> : 0}</td></tr>
+              <tr key={s.id}><td>{seenLabel(s.id)}</td><td>{s.status === "ok" ? "Yes" : "Could not be read"}</td><td>{s.in_window}</td><td>{s.late ? <span className="late">{s.late}, ignored</span> : 0}</td></tr>
             ))}</tbody>
-          </table>
+          </table>}
         </section>
       )}
 
@@ -124,6 +128,10 @@ export default function TrothPage({ id, wallet, onWallet }: Props) {
             <div className="panel">
               <p className="hint">Every validator reads the sources, keeps only what was published between {date(t.created_at)} and {date(t.deadline)}, and decides. About a minute.</p>
               <button type="button" className="btn btn-ink" disabled={w.busy} onClick={() => w.run("The verdict is in. Winners can claim from their record page.", "resolve", [t.id])}>Ask for the verdict</button>
+              {canExpire
+                ? <p className="hint">No verdict has come in {span(2 * patience)}. If the sources can't be read, anyone can close it and everyone gets their own money back.{" "}
+                    <button type="button" className="link" disabled={w.busy} onClick={() => w.run("Closed. Everyone can claim their own money back.", "expire", [t.id])}>Close it and refund everyone</button></p>
+                : patience > 0 && <p className="hint">If no verdict comes by {date(expiresAt)}, anyone can close it and everyone gets their own money back.</p>}
             </div>
           )}
           {w.stage && <p className="stage" role="status">{STAGE_TEXT[w.stage]}…</p>}
